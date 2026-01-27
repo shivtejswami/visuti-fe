@@ -1,14 +1,29 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { X } from "lucide-react";
 import VerifyPhoneModal from "./VerifyPhoneModal";
+import RegisterModal from "./RegisterModal";
 
-export default function LoginWithOtpModal({ open, onClose }) {
+export default function LoginWithOtpModal({ open, onClose, onBackToSignIn }) {
+  const [showRegisterModal, setShowRegisterModal] = useState(false);
+  const [showVerifyModal, setShowVerifyModal] = useState(false);
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [selectedCountry, setSelectedCountry] = useState({
+    flag: "https://flagcdn.com/in.svg",
+    code: "+91",
+    name: "India"
+  });
+  const [showCountryDropdown, setShowCountryDropdown] = useState(false);
 
-  
-  // don't render if closed
-  if (!open) return null;
+  const countries = [
+    { flag: "https://flagcdn.com/in.svg", code: "+91", name: "India" },
+    { flag: "https://flagcdn.com/us.svg", code: "+1", name: "USA" },
+    { flag: "https://flagcdn.com/gb.svg", code: "+44", name: "UK" },
+    { flag: "https://flagcdn.com/au.svg", code: "+61", name: "Australia" },
+    { flag: "https://flagcdn.com/de.svg", code: "+49", name: "Germany" },
+    { flag: "https://flagcdn.com/fr.svg", code: "+33", name: "France" }
+  ];
 
   // close on ESC
   useEffect(() => {
@@ -19,24 +34,52 @@ export default function LoginWithOtpModal({ open, onClose }) {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (showCountryDropdown) {
+        setShowCountryDropdown(false);
+      }
+    };
+
+    if (showCountryDropdown) {
+      document.addEventListener("click", handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener("click", handleClickOutside);
+    };
+  }, [showCountryDropdown]);
+
+  // don't render if closed
+  if (!open) return null;
+
   // backdrop click handler — only close if clicked backdrop itself
   const handleBackdropClick = (e) => {
     if (e.target === e.currentTarget) {
-      onClose();
+      // Close dropdown if open, otherwise close modal
+      if (showCountryDropdown) {
+        setShowCountryDropdown(false);
+      } else {
+        onClose();
+      }
     }
   };
 
   return (
-    <div
-      className="fixed inset-0 flex items-center justify-center bg-black/50 z-50"
-      onClick={handleBackdropClick} // only fires close when e.target === e.currentTarget
-      aria-modal="true"
-      role="dialog"
-    >
+    <>
+      {/* Login Modal - hide when register modal is open */}
+      {!showRegisterModal && (
+        <div
+          className="fixed inset-0 flex items-center justify-center backdrop-blur-sm bg-white/30 z-50"
+          onClick={handleBackdropClick} // only fires close when e.target === e.currentTarget
+          aria-modal="true"
+          role="dialog"
+        >
       {/* Modal Box: stopPropagation not required because we check target above,
           but you can keep it for extra safety */}
       <div
-        className="bg-white rounded-[20px] [box-shadow:0px_4px_30px_0px_#495F8E26] w-[90%] max-w-lg sm:p-10 p-5 relative"
+        className="bg-white rounded-[20px] [box-shadow:0px_4px_30px_0px_#495F8E26] w-[90%] max-w-lg sm:p-10 p-5 relative overflow-visible"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Close Button */}
@@ -52,10 +95,32 @@ export default function LoginWithOtpModal({ open, onClose }) {
         <h2 className="text-2xl sm:text-4xl text-left font-bold mb-1 text-black">Login with OTP</h2>
 
         {/* Create Account */}
-        <p className="text-[#666666] mb-6 text-sm sm:text-lg sm:mt-4 mt-2 text-left">
-          Don’t have an account?{" "}
-          <span className="text-primary font-medium cursor-pointer underline">
+        <p className="text-[#666666] mb-4 text-sm sm:text-lg sm:mt-4 mt-2 text-left">
+          Don't have an account?{" "}
+          <span 
+            onClick={() => {
+              console.log("Create now clicked"); // Debug log
+              setShowRegisterModal(true); // Open register modal first
+              // onClose(); // Don't close login modal immediately
+            }}
+            className="text-primary font-medium cursor-pointer underline hover:text-[#029e65] transition-colors"
+          >
             Create now
+          </span>
+        </p>
+
+        {/* Back to Sign In */}
+        <p className="text-[#666666] mb-6 text-sm text-left">
+          Want to use email/password?{" "}
+          <span 
+            onClick={() => {
+              if (onBackToSignIn) {
+                onBackToSignIn();
+              }
+            }}
+            className="text-primary font-medium cursor-pointer underline hover:text-[#029e65] transition-colors"
+          >
+            Sign in with Email
           </span>
         </p>
 
@@ -63,21 +128,88 @@ export default function LoginWithOtpModal({ open, onClose }) {
         <label className="block text-sm font-medium text-[#666666] mb-1 text-left">
           Mobile No.
         </label>
-        <div className="flex items-center border border-[#CBD5E0] [box-shadow:_0px_2px_0px_0px_#E7EBEE33_inset] rounded-lg overflow-hidden mb-5 bg-[#F7FAFC]">
-          <select className="border-r bg-gray-50 text-gray-700 px-2 py-2 text-sm outline-none focus:outline-none">
-            <option value="+1">+1</option>
-            <option value="+91">+91</option>
-            <option value="+44">+44</option>
-          </select>
+        
+        <div className="flex items-center border border-[#CBD5E0] [box-shadow:_0px_2px_0px_0px_#E7EBEE33_inset] rounded-lg overflow-visible mb-5 bg-[#F7FAFC] relative">
+          <div 
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowCountryDropdown(prev => !prev);
+            }}
+            className="flex items-center gap-3 border-r border-gray-200 bg-gray-50 hover:bg-gray-100 text-gray-700 px-4 py-3 text-sm min-w-[110px] cursor-pointer transition-all duration-200 relative"
+          >
+            <img 
+              src={selectedCountry.flag} 
+              alt={selectedCountry.name} 
+              className="w-6 h-6 rounded-sm object-cover shadow-sm" 
+            />
+            <span className="font-medium">{selectedCountry.code}</span>
+            <svg 
+              className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${showCountryDropdown ? 'rotate-180' : ''}`} 
+              fill="none" 
+              stroke="currentColor" 
+              strokeWidth="2" 
+              viewBox="0 0 24 24"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" d="m6 9 6 6 6-6" />
+            </svg>
+          </div>
+          
+          {/* Country Dropdown */}
+          {showCountryDropdown && (
+            <div 
+              onClick={(e) => e.stopPropagation()}
+              className="absolute top-full left-0 bg-white border border-gray-200 shadow-lg rounded-lg mt-1 z-[9999] w-48 max-h-60 overflow-y-auto"
+            >
+              <ul className="py-1">
+                {countries.map((country, index) => (
+                  <li
+                    key={index}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setSelectedCountry(country);
+                      setShowCountryDropdown(false);
+                    }}
+                    className="flex items-center gap-2 px-3 py-2 hover:bg-gray-50 cursor-pointer transition-colors text-sm"
+                  >
+                    <img 
+                      src={country.flag} 
+                      alt={country.name} 
+                      className="w-5 h-5 rounded-sm object-cover" 
+                    />
+                    <span className="text-gray-900 font-medium">{country.name}</span>
+                    <span className="text-gray-500 ml-auto">{country.code}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          
           <input
             type="tel"
             placeholder="1234567890"
+            maxLength="10"
+            pattern="[0-9]{10}"
+            value={phoneNumber}
+            onChange={(e) => {
+              // Only allow numbers and limit to 10 digits
+              const value = e.target.value.replace(/[^0-9]/g, '').slice(0, 10);
+              setPhoneNumber(value);
+            }}
             className="flex-1 px-3 py-2 outline-none text-gray-700 bg-[#F7FAFC]"
           />
         </div>
 
         {/* Send OTP Button */}
-        <button onClick={() => setOpen(true)} className="w-full bg-primary hover:bg-[#029e65] text-white font-medium py-2.5 rounded-lg mb-4 transition-all">
+        <button 
+          onClick={() => {
+            if (phoneNumber && phoneNumber.length === 10) {
+              setShowVerifyModal(true);
+            } else {
+              alert('Please enter a valid 10-digit phone number');
+            }
+          }} 
+          className="w-full bg-primary hover:bg-[#029e65] text-white font-medium py-2.5 rounded-lg mb-4 transition-all"
+        >
           Send OTP
 
         </button>
@@ -101,7 +233,7 @@ export default function LoginWithOtpModal({ open, onClose }) {
           <defs>
           <clipPath id="clip0_1_17517">
           <rect width="24" height="24" fill="white"/>
-          </clipPath>
+          </clipPath>dro
           </defs>
           </svg>
 
@@ -128,7 +260,28 @@ export default function LoginWithOtpModal({ open, onClose }) {
           </button>
         </div>
       </div>
-   
     </div>
+      )}
+      
+      {/* Register Modal */}
+      <RegisterModal 
+        isOpen={showRegisterModal} 
+        onClose={() => {
+          setShowRegisterModal(false);
+          // Reopen login modal when register modal closes
+        }}
+        onSwitchToLogin={() => {
+          setShowRegisterModal(false);
+          // Login modal will automatically show since we didn't close it
+        }}
+      />
+
+      {/* Verify Phone Modal */}
+      <VerifyPhoneModal 
+        isOpen={showVerifyModal} 
+        onClose={() => setShowVerifyModal(false)}
+        phoneNumber={`${selectedCountry.code} ${phoneNumber}`}
+      />
+    </>
   );
 }
